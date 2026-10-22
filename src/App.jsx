@@ -515,7 +515,12 @@ function trackEvent(name, params = {}) {
   };
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ event: name, ...payload });
-  if (typeof window.gtag === "function") window.gtag("event", name, payload);
+  if (typeof window.gtag === "function") {
+    const gaPayload = name === PRIMARY_LEAD_EVENT
+      ? { ...payload, send_to: GA_MEASUREMENT_ID }
+      : payload;
+    window.gtag("event", name, gaPayload);
+  }
 }
 
 function markSimulatorStarted(entryPoint = "simulator") {
@@ -638,12 +643,12 @@ async function sendLeadToMake(payload, file) {
 async function registerLeadSubmission(payload, file) {
   const normalizedPayload = normalizeLeadPayload(payload);
 
-  trackEvent(PRIMARY_LEAD_EVENT, buildTrackingParams(normalizedPayload));
   submitISalesForm(normalizedPayload);
 
   const makeResponse = await sendLeadToMake(normalizedPayload, file);
 
   if (makeResponse.ok) {
+    trackEvent(PRIMARY_LEAD_EVENT, buildTrackingParams(normalizedPayload));
     trackEvent("lead_delivery_success", {
       ...buildTrackingParams(normalizedPayload),
       delivery_system: "make",
