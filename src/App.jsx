@@ -649,6 +649,16 @@ async function registerLeadSubmission(payload, file) {
 
   if (makeResponse.ok) {
     trackEvent(PRIMARY_LEAD_EVENT, buildTrackingParams(normalizedPayload));
+    // Report the same confirmed lead to the existing native Google Ads conversion action.
+    // transaction_id helps Google Ads deduplicate repeat submissions with the same lead_id.
+    if (typeof window.gtag === "function") {
+      window.gtag("event", "conversion", {
+        send_to: "AW-386407787/9PlSCJaCxrwcEOu6oLgB",
+        value: 1.0,
+        currency: "BRL",
+        transaction_id: normalizedPayload.lead_id,
+      });
+    }
     trackEvent("lead_delivery_success", {
       ...buildTrackingParams(normalizedPayload),
       delivery_system: "make",
