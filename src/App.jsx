@@ -610,12 +610,10 @@ function waitForTagDelivery(send) {
       window.clearTimeout(timeout);
       resolve();
     };
-    if (typeof window.gtag !== "function") {
-      done();
-      return;
-    }
     try {
       send({ event_callback: done, event_timeout: 800 });
+      // Keep dataLayer events even if the Google tag itself is unavailable.
+      if (typeof window.gtag !== "function") done();
     } catch {
       done();
     }
