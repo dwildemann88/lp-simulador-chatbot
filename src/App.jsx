@@ -491,7 +491,6 @@ function buildTrackingParams(payload = {}) {
     prioridade_comercial: payload.prioridade_comercial || "",
     lead_priority: payload.lead_priority || "",
     concessionaria: payload.concessionaria || "",
-    email: payload.email || "",
     utm_source: payload.utm_source || "",
     utm_medium: payload.utm_medium || "",
     utm_campaign: payload.utm_campaign || "",
@@ -505,7 +504,7 @@ function buildTrackingParams(payload = {}) {
   };
 }
 
-function trackEvent(name, params = {}) {
+function trackEvent(name, params = {}, deliveryOptions = {}) {
   const payload = {
     event_category: "solar_lead",
     page_path: window.location.pathname,
@@ -519,7 +518,7 @@ function trackEvent(name, params = {}) {
     const gaPayload = name === PRIMARY_LEAD_EVENT
       ? { ...payload, send_to: GA_MEASUREMENT_ID }
       : payload;
-    window.gtag("event", name, gaPayload);
+    window.gtag("event", name, { ...gaPayload, ...deliveryOptions });
   }
 }
 
@@ -577,22 +576,50 @@ function setupBehaviorTracking() {
   window.addEventListener("scroll", onScroll, { passive: true });
   return () => { observer?.disconnect(); window.removeEventListener("scroll", onScroll); };
 }
+let gaConfigured = false;
+
 function initGa() {
-  if (!GA_MEASUREMENT_ID || typeof document === "undefined") return;
-  if (document.querySelector(`[data-ga-id="${GA_MEASUREMENT_ID}"]`)) return;
+  if (!GA_MEASUREMENT_ID || typeof document === "undefined" || gaConfigured) return;
 
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
-  script.dataset.gaId = GA_MEASUREMENT_ID;
-  document.head.appendChild(script);
-
+  // Reuse the Google tag already installed in index.html for Google Ads.
   window.dataLayer = window.dataLayer || [];
-  window.gtag = function gtag() {
-    window.dataLayer.push(arguments);
-  };
-  window.gtag("js", new Date());
+  if (typeof window.gtag !== "function") {
+    window.gtag = function gtag() {
+      window.dataLayer.push(arguments);
+    };
+    window.gtag("js", new Date());
+  }
+
+  if (!document.querySelector('script[src*="googletagmanager.com/gtag/js"]')) {
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
+    script.dataset.gaId = GA_MEASUREMENT_ID;
+    document.head.appendChild(script);
+  }
+
   window.gtag("config", GA_MEASUREMENT_ID, { send_page_view: false });
+  gaConfigured = true;
+}
+
+// A blocked or slow tag must never prevent a lead or WhatsApp navigation.
+function waitForTagDelivery(send) {
+  return new Promise((resolve) => {
+    const timeout = window.setTimeout(resolve, 800);
+    const done = () => {
+      window.clearTimeout(timeout);
+      resolve();
+    };
+    if (typeof window.gtag !== "function") {
+      done();
+      return;
+    }
+    try {
+      send({ event_callback: done, event_timeout: 800 });
+    } catch {
+      done();
+    }
+  });
 }
 
 async function sendLeadToMake(payload, file) {
@@ -646,19 +673,21 @@ async function registerLeadSubmission(payload, file) {
   submitISalesForm(normalizedPayload);
 
   const makeResponse = await sendLeadToMake(normalizedPayload, file);
+  let conversionReady = Promise.resolve();
 
   if (makeResponse.ok) {
     trackEvent(PRIMARY_LEAD_EVENT, buildTrackingParams(normalizedPayload));
     // Report the same confirmed lead to the existing native Google Ads conversion action.
     // transaction_id helps Google Ads deduplicate repeat submissions with the same lead_id.
-    if (typeof window.gtag === "function") {
+    conversionReady = waitForTagDelivery((deliveryOptions) => {
       window.gtag("event", "conversion", {
         send_to: "AW-386407787/9PlSCJaCxrwcEOu6oLgB",
         value: 1.0,
         currency: "BRL",
         transaction_id: normalizedPayload.lead_id,
+        ...deliveryOptions,
       });
-    }
+    });
     trackEvent("lead_delivery_success", {
       ...buildTrackingParams(normalizedPayload),
       delivery_system: "make",
@@ -672,22 +701,25 @@ async function registerLeadSubmission(payload, file) {
     });
   }
 
-  return { payload: normalizedPayload, makeResponse };
+  return { payload: normalizedPayload, makeResponse, conversionReady };
 }
 
 async function submitLead({ payload, file, whatsappMessage, eventName }) {
-  const { payload: normalizedPayload } = await registerLeadSubmission(payload, file);
+  const { payload: normalizedPayload, conversionReady } = await registerLeadSubmission(payload, file);
 
   if (eventName && eventName !== PRIMARY_LEAD_EVENT) {
     trackEvent(eventName, buildTrackingParams(normalizedPayload));
   }
 
-  trackEvent("whatsapp_click", {
-    origem_formulario: normalizedPayload.origem_formulario,
-    lead_id: normalizedPayload.lead_id,
-    event_id: normalizedPayload.event_id,
+  const clickReady = waitForTagDelivery((deliveryOptions) => {
+    trackEvent("whatsapp_click", {
+      origem_formulario: normalizedPayload.origem_formulario,
+      lead_id: normalizedPayload.lead_id,
+      event_id: normalizedPayload.event_id,
+    }, deliveryOptions);
   });
 
+  await Promise.all([conversionReady, clickReady]);
   window.location.href = buildWhatsappUrl(whatsappMessage);
 }
 
@@ -1141,7 +1173,7 @@ function SimulateFlow() {
     }, 1600);
   }
 
-  function sendResultToWhatsapp() {
+  async function sendResultToWhatsapp() {
     const payload = leadPayload || buildSimulationPayload();
 
     const whatsappMessage = [
@@ -1157,11 +1189,13 @@ function SimulateFlow() {
       `Economia anual estimada: ${formatMoney(result.annualSavings)}`,
     ].filter(Boolean).join("\n");
 
-    trackEvent("whatsapp_click", {
-      origem_formulario: "simulador_solar",
-      origem_cta: "resultado_simulador_whatsapp",
-      lead_id: payload.lead_id,
-      event_id: payload.event_id,
+    await waitForTagDelivery((deliveryOptions) => {
+      trackEvent("whatsapp_click", {
+        origem_formulario: "simulador_solar",
+        origem_cta: "resultado_simulador_whatsapp",
+        lead_id: payload.lead_id,
+        event_id: payload.event_id,
+      }, deliveryOptions);
     });
 
     window.location.href = buildWhatsappUrl(whatsappMessage);
