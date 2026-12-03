@@ -3304,3 +3304,43 @@ main {
  .kitsHeader h2,.testimonialsHeader h2,.quoteIntro h2{font-size:29px}
 }
 .resultDisclaimer{margin:0;color:#777;font-size:11px;line-height:1.45}
+
+/* Hero e fachada institucional: ajustes exclusivamente de apresentação. */
+@media (min-width: 761px) {
+  .hero, .heroContent { min-height: clamp(480px, 39vw, 560px); }
+  .heroOverlay {
+    background: linear-gradient(90deg, rgba(0,0,0,.79) 0%, rgba(0,0,0,.64) 26%, rgba(0,0,0,.28) 43%, rgba(0,0,0,.04) 64%, transparent 100%),
+      linear-gradient(0deg, rgba(0,0,0,.12), transparent 25%);
+  }
+}
+@media (max-width: 760px) {
+  .hero, .heroContent { min-height: 520px; }
+  .heroBackground img { object-position: 59% center !important; }
+  .heroOverlay {
+    background: linear-gradient(180deg, rgba(0,0,0,.03) 0%, rgba(0,0,0,.06) 29%, rgba(0,0,0,.52) 60%, rgba(0,0,0,.85) 100%);
+  }
+}
+.aboutGrid.aboutGridFacade {
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr) !important;
+  gap: clamp(24px, 4vw, 60px) !important;
+}
+.aboutGridFacade .aboutText { padding-right: 0; }
+.aboutGridFacade .aboutFacade {
+  height: clamp(480px, 43vw, 620px) !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  background: transparent !important;
+  align-self: end;
+}
+.aboutGridFacade .aboutFacade img {
+  display: block;
+  object-fit: contain !important;
+  object-position: center bottom !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+@media (max-width: 760px) {
+  .aboutGrid.aboutGridFacade { grid-template-columns: 1fr !important; gap: 12px !important; }
+  .aboutGridFacade .aboutText { padding-bottom: 0; }
+  .aboutGridFacade .aboutFacade { height: clamp(360px, 118vw, 500px) !important; }
+}
