@@ -135,7 +135,6 @@ import heroMockupImg from "./assets/hero-mockup-projem.png";
 import simulatorVisualImg from "./assets/simulator-visual-projem.png";
 import chatbotAvatarImg from "./assets/chatbot-projem.png";
 import equipeProjemImg from "./assets/equipe-projem.png";
-const fachadaProjemImg = import.meta.glob("./assets/fachada-projem*.webp", { eager: true, query: "?url", import: "default" })["./assets/fachada-projem.webp"];
 import trustInstallerImg from "./assets/trust-installer-projem.png";
 import residentialImg from "./assets/servico-residencial-projem.png";
 import commercialImg from "./assets/servico-comercial-projem.png";
@@ -1601,7 +1600,7 @@ function TrustBand() {
 function About() {
   return (
     <section id="sobre" className="aboutSection">
-      <div className={`pageWidth aboutGrid${fachadaProjemImg ? " aboutGridFacade" : ""}`}>
+      <div className="pageWidth aboutGrid">
         <div className="aboutText">
           <SectionLabel>Sobre a PROJEM</SectionLabel>
           <h2>Engenharia que transforma energia em resultados.</h2>
@@ -1616,18 +1615,12 @@ function About() {
           </div>
         </div>
 
-        {fachadaProjemImg ? (
-          <div className="aboutImage aboutFacade">
-            <img src={fachadaProjemImg} alt="Fachada da PROJEM Energia Solar em Santa Rosa/RS" loading="lazy" decoding="async" />
-          </div>
-        ) : (
-          <ImageSlot
-            src={imageSlots.aboutInstaller}
-            title="Equipe da PROJEM Energia Solar"
-            brief="Equipe da PROJEM em Santa Rosa/RS."
-            className="aboutImage"
-          />
-        )}
+        <ImageSlot
+          src={imageSlots.aboutInstaller}
+          title="Equipe da PROJEM Energia Solar"
+          brief="Equipe da PROJEM em Santa Rosa/RS."
+          className="aboutImage"
+        />
       </div>
     </section>
   );
