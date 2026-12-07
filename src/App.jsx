@@ -961,9 +961,8 @@ function Hero() {
     markSimulatorStarted("hero");
   }
 
-  function handleWhatsappClick() {
-    trackEvent("cta_click", { cta_name: "whatsapp", location: "hero", destination: "whatsapp" });
-    trackEvent("whatsapp_click", { origem_formulario: "hero", origem_cta: "hero_whatsapp" });
+  function handleQuoteClick() {
+    trackEvent("cta_click", { cta_name: "request_quote", location: "hero", destination: "quote" });
   }
 
   return (
@@ -978,7 +977,7 @@ function Hero() {
           <p>Transforme sua conta de energia em liberdade para investir no que realmente importa.</p>
           <div className="heroButtons">
             <a href="#simulador" className="primaryButton" onClick={handleSimulatorClick}><Zap size={16} />Simular minha economia</a>
-            <a href={buildWhatsappUrl(whatsappDefaultMessage)} className="outlineButton dark" target="_blank" rel="noopener noreferrer" onClick={handleWhatsappClick}><MessageCircle size={16} />Falar pelo WhatsApp</a>
+            <a href="#orcamento" className="outlineButton dark" onClick={handleQuoteClick}><FileText size={16} />Solicite um Orçamento</a>
           </div>
         </div>
       </div>
